@@ -13,7 +13,7 @@ import { ELINE_MODEL } from "./menu-import";
 // pertanyaan bisnis dari data outlet si penanya sendiri. Sejak 4 Okt 2026 model
 // memanggil alat baca-saja (server/assistant-tools.ts) untuk membaca data
 // dashboard dan membuat file Excel/PDF; tidak ada alat yang mengubah data.
-// Model lewat gateway Eline (combo eline-ruderalis, kunci mangalli-app).
+// Model lewat OpenRouter, sama dengan impor menu (ELINE_MODEL).
 
 export const assistantInput = z.object({
   page: z.string().trim().max(120).default("/admin"),
@@ -62,7 +62,7 @@ ${MANGALLI_GUIDE}`;
     const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: ELINE_MODEL, stream: false, temperature: 0.3, messages, ...(withTools && tools.length ? { tools: tools.map((tool) => ({ type: "function", function: tool.spec })), tool_choice: "auto" } : {}) }),
+      body: JSON.stringify({ model: ELINE_MODEL, stream: false, messages, ...(withTools && tools.length ? { tools: tools.map((tool) => ({ type: "function", function: tool.spec })), tool_choice: "auto" } : {}) }),
       signal,
     });
     if (!response.ok) throw new HttpError(502, "Eline is busy right now. Try again in a moment.");
@@ -81,7 +81,9 @@ ${MANGALLI_GUIDE}`;
           const message = await call(round < 6, controller.signal);
           if (!message) throw new Error("empty");
           if (message.tool_calls?.length) {
-            messages.push({ role: "assistant", content: message.content ?? null, tool_calls: message.tool_calls });
+            // Teks di samping panggilan alat tidak pernah tampil di panel. Bila disimpan,
+            // model mengira sudah terbaca dan jawaban akhirnya tidak utuh (insiden Foliyo 23 Des 2026).
+            messages.push({ role: "assistant", content: null, tool_calls: message.tool_calls });
             for (const toolCall of message.tool_calls) {
               let args: Record<string, unknown> = {};
               try { args = JSON.parse(toolCall.function.arguments || "{}"); } catch { /* argumen rusak: alat memakai bawaan */ }

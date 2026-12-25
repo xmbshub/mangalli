@@ -18,7 +18,6 @@ Custom Amount is a first-class non-catalog order item. The server validates its 
 
 Not included yet:
 
-- phone-optimized cashier layout
 - persistent retry queue for failed print jobs
 - refund/void/edit flows for orders already synced
 - more than one cashier tablet per outlet (offline data lives on one tablet)

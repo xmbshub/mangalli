@@ -8,13 +8,13 @@ import { HttpError } from "./http";
 import { audit } from "./pos";
 
 // Impor menu dengan Eline: foto atau teks menu UMKM dibaca model lewat
-// gateway Eline (9Router, combo eline-ruderalis (keputusan owner 26 Sep 2026), kunci khusus mangalli-app) dan
+// OpenRouter dengan key khusus Mangalli (keputusan owner 23 Des 2026) dan
 // menjadi draf katalog. Draf tidak pernah langsung tersimpan: owner memeriksa
 // dan mengubahnya dulu, lalu server memvalidasi ulang sebelum menulis.
 
 // Server self-host memakai gateway OpenAI-compatible sendiri (OpenAI, OpenRouter,
 // Ollama…) lewat MANGALLI_ROUTER_URL/KEY/MODEL; produksi 1garis memakai default.
-export const ELINE_MODEL = process.env.MANGALLI_ROUTER_MODEL?.trim() || "eline-ruderalis";
+export const ELINE_MODEL = process.env.MANGALLI_ROUTER_MODEL?.trim() || "openai/gpt-6-luna";
 export const MAX_MENU_IMAGES = 6;
 export const MAX_MENU_TEXT = 8000;
 
@@ -137,7 +137,7 @@ export async function readMenu(input: { images: Array<{ contentType: string; byt
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       // stream wajib eksplisit: gateway menganggap permintaan tanpa `stream`
       // sebagai streaming dan menjawab text/event-stream (insiden 4 Okt 2026).
-      body: JSON.stringify({ model: ELINE_MODEL, temperature: 0, stream: false, messages: [{ role: "system", content: PROMPT }, { role: "user", content }] }),
+      body: JSON.stringify({ model: ELINE_MODEL, stream: false, messages: [{ role: "system", content: PROMPT }, { role: "user", content }] }),
       signal: controller.signal,
     });
   } catch {
